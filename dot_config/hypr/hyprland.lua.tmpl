@@ -46,9 +46,7 @@ end
 hl.on("hyprland.start", function()
     -- Devices may not be enumerated on the very first load; reload to pick up the Corne.
     hl.dispatch(hl.dsp.reload_config())
-{{- if eq .machine "desktop" }}
     hl.exec_cmd("waybar")
-{{- end }}
 end)
 
 hl.env("XCURSOR_SIZE", "24")

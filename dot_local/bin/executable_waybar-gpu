@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""GPU busy % for waybar (custom module, long-running).
+
+Sums per-client engine time from /proc/<pid>/fdinfo (drm-engine-*), the same
+data nvtop/gputop use. Needs no root: it only sees your own processes, which on
+a desktop session (compositor, browser, terminal) is effectively all GPU work.
+
+Bar text: busiest engine %. Tooltip: every engine, GPU clock, top 3 programs.
+Prints one waybar JSON line every INTERVAL seconds; prints nothing if no DRM
+clients are found (waybar then hides the module).
+"""
+import glob, html, json, os, time
+
+INTERVAL = 2.0
+TOP_PROGRAMS = 3
+LABEL_WIDTH = 14  # tooltip label column, in characters
+VALUE_WIDTH = 9   # tooltip value column; every value ends in the same column
+
+# Display order and names for i915 engines; anything else (amdgpu etc.) follows.
+ENGINE_NAMES = {
+    "render": "Render",
+    "video": "Video",
+    "video-enhance": "Video enhance",
+    "copy": "Copy",
+}
+
+
+def sample():
+    """Return {client_id: (pid, {engine: ns})} for every DRM client we can read."""
+    clients = {}
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        fd_dir = f"/proc/{pid}/fd"
+        try:
+            fds = os.listdir(fd_dir)
+        except OSError:
+            continue
+        for fd in fds:
+            try:
+                if not os.readlink(f"{fd_dir}/{fd}").startswith("/dev/dri/"):
+                    continue
+                with open(f"/proc/{pid}/fdinfo/{fd}") as f:
+                    info = f.read()
+            except OSError:
+                continue
+            cid, engines = None, {}
+            for line in info.splitlines():
+                key, _, val = line.partition(":")
+                val = val.strip()
+                if key == "drm-client-id":
+                    cid = val
+                elif key.startswith("drm-engine-") and not key.startswith("drm-engine-capacity"):
+                    engines[key[len("drm-engine-"):]] = int(val.split()[0])
+            if cid is not None and engines:
+                clients[cid] = (pid, engines)  # same client via dup'd fds: dedupe by id
+    return clients
+
+
+def program_name(pid):
+    try:
+        with open(f"/proc/{pid}/comm") as f:
+            return f.read().strip()
+    except OSError:
+        return "?"
+
+
+def gpu_clock():
+    """(actual MHz, max MHz) for the first GPU exposing them, else None."""
+    for card in sorted(glob.glob("/sys/class/drm/card[0-9]*")):
+        try:
+            with open(f"{card}/gt_act_freq_mhz") as f:
+                act = int(f.read())
+            with open(f"{card}/gt_max_freq_mhz") as f:
+                mx = int(f.read())
+            return act, mx
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def pct(ns, elapsed_ns):
+    return min(100, round(100 * ns / elapsed_ns))
+
+
+def row(label, value):
+    return f"{html.escape(label[:LABEL_WIDTH]):<{LABEL_WIDTH}}{value:>{VALUE_WIDTH}}"
+
+
+def tooltip(busy, per_program, elapsed_ns):
+    order = [e for e in ENGINE_NAMES if e in busy] + sorted(e for e in busy if e not in ENGINE_NAMES)
+    lines = [row(ENGINE_NAMES.get(e, e.capitalize()), f"{pct(busy[e], elapsed_ns)}%") for e in order]
+
+    clock = gpu_clock()
+    if clock:
+        act, mx = clock
+        lines += ["", row("Clock", f"{act} MHz" if act else "asleep"), row("Max", f"{mx} MHz")]
+
+    top = sorted(per_program.items(), key=lambda kv: kv[1], reverse=True)[:TOP_PROGRAMS]
+    top = [(name, ns) for name, ns in top if pct(ns, elapsed_ns) > 0]
+    if top:
+        lines.append("")
+        lines += [row(name, f"{pct(ns, elapsed_ns)}%") for name, ns in top]
+    return "\n".join(lines)
+
+
+def main():
+    prev, prev_t = sample(), time.monotonic()
+    first = True
+    while True:
+        # Quick first reading so the module appears with the rest of the bar.
+        time.sleep(0.5 if first else INTERVAL)
+        first = False
+        cur, now = sample(), time.monotonic()
+        elapsed_ns = (now - prev_t) * 1e9
+        busy, per_program = {}, {}
+        for cid, (pid, engines) in cur.items():
+            prev_engines = prev.get(cid, (pid, {}))[1]
+            client_total = 0
+            for eng, ns in engines.items():
+                delta = max(ns - prev_engines.get(eng, ns), 0)
+                busy[eng] = busy.get(eng, 0) + delta
+                client_total = max(client_total, delta)  # program's busiest engine
+            name = program_name(pid)
+            per_program[name] = per_program.get(name, 0) + client_total
+        prev, prev_t = cur, now
+        if not cur:
+            print("", flush=True)
+            continue
+        # Busiest engine, like intel_gpu_top's headline number.
+        headline = pct(max(busy.values(), default=0), elapsed_ns)
+        print(json.dumps({
+            "text": f"{headline}%",
+            "percentage": headline,
+            "tooltip": tooltip(busy, per_program, elapsed_ns),
+        }), flush=True)
+
+
+if __name__ == "__main__":
+    main()

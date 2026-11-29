@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""RAM usage for waybar (custom module, long-running).
+
+Bar text: % of RAM in use (total - available, same as waybar's memory module).
+Tooltip: used / available / total, swap, and the top programs by memory.
+
+Programs are grouped by executable, so Firefox's many helper processes add up
+under "firefox". Memory per process is PSS (shared pages split fairly between
+the processes sharing them), so multi-process apps aren't over-counted; for
+processes we can't read PSS for (other users'), RSS is used instead.
+"""
+import html, json, os, time
+
+INTERVAL = 2.0
+TOP_PROGRAMS = 3
+LABEL_WIDTH = 12   # tooltip label column, in characters
+VALUE_WIDTH = 12   # tooltip value column; every value ends in the same column
+PAGE_KB = os.sysconf("SC_PAGE_SIZE") // 1024
+# Group these by process name instead, or every script would just say "python3".
+INTERPRETERS = ("python", "node", "bash", "sh", "zsh", "perl", "ruby", "java")
+
+
+def meminfo():
+    info = {}
+    with open("/proc/meminfo") as f:
+        for line in f:
+            key, _, val = line.partition(":")
+            info[key] = int(val.split()[0])  # kB
+    return info
+
+
+def program_kb():
+    """{program name: kB} across all processes."""
+    totals = {}
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            kb = None
+            try:
+                with open(f"/proc/{pid}/smaps_rollup") as f:
+                    for line in f:
+                        if line.startswith("Pss:"):
+                            kb = int(line.split()[1])
+                            break
+            except OSError:
+                pass
+            if kb is None:
+                with open(f"/proc/{pid}/statm") as f:
+                    kb = int(f.read().split()[1]) * PAGE_KB
+            if kb == 0:  # kernel threads
+                continue
+            with open(f"/proc/{pid}/comm") as f:
+                name = f.read().strip()
+            try:
+                exe = os.path.basename(os.readlink(f"/proc/{pid}/exe"))
+                if exe and not exe.startswith(INTERPRETERS):
+                    name = exe
+            except OSError:
+                pass
+        except (OSError, ValueError, IndexError):
+            continue  # process exited mid-read
+        totals[name] = totals.get(name, 0) + kb
+    return totals
+
+
+def gb(kb):
+    return f"{kb / 1024 / 1024:.1f} GB"
+
+
+def size(kb):
+    return f"{round(kb / 1024)} MB" if kb < 1024 * 1024 else gb(kb)
+
+
+def row(label, value):
+    return f"{html.escape(label[:LABEL_WIDTH]):<{LABEL_WIDTH}}{value:>{VALUE_WIDTH}}"
+
+
+def main():
+    while True:
+        m = meminfo()
+        total, avail = m["MemTotal"], m["MemAvailable"]
+        used = total - avail
+        pct = round(100 * used / total)
+
+        lines = [
+            row("Used", gb(used)),
+            row("Available", gb(avail)),
+            row("Total", gb(total)),
+        ]
+        swap_total = m.get("SwapTotal", 0)
+        if swap_total:
+            swap_used = swap_total - m.get("SwapFree", 0)
+            lines += ["", row("Swap", f"{swap_used / 1024 / 1024:.1f} / {gb(swap_total)}")]
+        else:
+            lines += ["", row("Swap", "off")]
+
+        top = sorted(program_kb().items(), key=lambda kv: kv[1], reverse=True)[:TOP_PROGRAMS]
+        if top:
+            lines.append("")
+            lines += [row(name, size(kb)) for name, kb in top]
+
+        print(json.dumps({"text": f"{pct}%", "percentage": pct, "tooltip": "\n".join(lines)}), flush=True)
+        time.sleep(INTERVAL)
+
+
+if __name__ == "__main__":
+    main()
