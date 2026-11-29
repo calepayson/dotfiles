@@ -8,6 +8,10 @@ map("n", "<C-h>", "<C-w>h")
 map("n", "<C-k>", "<C-w>k")
 map("n", "<C-l>", "<C-w>l")
 
+-- move by display line when wrapped
+map({ "n", "v" }, "j", "v:count == 0 ? 'gj' : 'j'", { expr = true })
+map({ "n", "v" }, "k", "v:count == 0 ? 'gk' : 'k'", { expr = true })
+
 -- clear search highlight
 map("n", "<Esc>", "<cmd>nohlsearch<CR>")
 

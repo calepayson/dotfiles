@@ -11,7 +11,7 @@ return {
 			desc = "Harpoon add",
 		},
 		{
-			"<leader>h",
+			"<leader>m",
 			function()
 				require("harpoon").ui:toggle_quick_menu(require("harpoon"):list())
 			end,

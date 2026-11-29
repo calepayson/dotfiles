@@ -7,7 +7,7 @@ return {
 		"williamboman/mason-lspconfig.nvim",
 		dependencies = { "mason.nvim" },
 		opts = {
-			ensure_installed = { "pyright", "lua_ls" },
+			ensure_installed = { "pyright", "lua_ls", "rust_analyzer", "vtsls" },
 		},
 	},
 	{
@@ -17,6 +17,9 @@ return {
 			ensure_installed = {
 				"stylua",
 				"ruff",
+				"prettierd",
+				"codelldb",
+				"debugpy",
 			},
 		},
 	},
@@ -51,6 +54,17 @@ return {
 
 			vim.lsp.enable("pyright")
 			vim.lsp.enable("lua_ls")
+			vim.lsp.config("vtsls", {
+				settings = {
+					typescript = {
+						preferences = { importModuleSpecifier = "non-relative" },
+						tsserver = { maxTsServerMemory = 8192 },
+					},
+				},
+			})
+
+			vim.lsp.enable("rust_analyzer")
+			vim.lsp.enable("vtsls")
 
 			vim.api.nvim_create_autocmd("LspAttach", {
 				callback = function(args)

@@ -17,9 +17,23 @@ return {
 		cmd = { "DiffviewOpen", "DiffviewFileHistory" },
 		keys = {
 			{ "<leader>do", "<cmd>DiffviewOpen<cr>", desc = "Diffview open" },
-			{ "<leader>dm", "<cmd>DiffviewOpen main...HEAD<cr>", desc = "Diff branch vs main" },
+			{ "<leader>dm", "<cmd>DiffviewOpen main<cr>", desc = "Diff vs main (editable)" },
 			{ "<leader>dh", "<cmd>DiffviewFileHistory %<cr>", desc = "File history" },
 			{ "<leader>dq", "<cmd>DiffviewClose<cr>", desc = "Diffview close" },
+			{
+				"<leader>dr",
+				function()
+					vim.cmd("DiffviewOpen " .. require("config.pr").range())
+				end,
+				desc = "Diff review (PR vs base, all changes)",
+			},
+			{
+				"<leader>dc",
+				function()
+					vim.cmd("DiffviewFileHistory --range=" .. require("config.pr").range() .. " --reverse --no-merges")
+				end,
+				desc = "Diff commits (PR commit by commit)",
+			},
 		},
 		opts = {},
 	},

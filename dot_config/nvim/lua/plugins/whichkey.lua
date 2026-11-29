@@ -7,6 +7,7 @@ return {
 			{ "<leader>h", group = "hunk" },
 			{ "<leader>d", group = "diff" },
 			{ "<leader>t", group = "todo" },
+			{ "<leader>b", group = "debug" },
 		},
 	},
 }

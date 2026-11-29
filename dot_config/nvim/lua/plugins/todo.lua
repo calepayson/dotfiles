@@ -4,14 +4,14 @@ return {
 	dependencies = { "nvim-lua/plenary.nvim" },
 	keys = {
 		{
-			"<leader>t",
+			"]t",
 			function()
 				require("todo-comments").jump_next()
 			end,
 			desc = "Next todo",
 		},
 		{
-			"<leader>tt",
+			"[t",
 			function()
 				require("todo-comments").jump_prev()
 			end,
