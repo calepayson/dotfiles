@@ -90,6 +90,14 @@ hl.config({
     input = { kb_layout = "us", follow_mouse = 1 },
 })
 
+-- Ignore apps asking to be maximized (otherwise new windows open fullscreen-ish
+-- instead of tiling). This is in Hyprland's stock config.
+hl.window_rule({
+    name  = "suppress-maximize-events",
+    match = { class = ".*" },
+    suppress_event = "maximize",
+})
+
 -- Curves and animations, see https://wiki.hypr.land/configuring/core/animations/
 hl.curve("easeOutQuint", { type = "bezier", points = { { 0.23, 1 },  { 0.32, 1 } } })
 hl.curve("linear",       { type = "bezier", points = { { 0, 0 },     { 1, 1 } } })
