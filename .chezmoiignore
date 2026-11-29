@@ -7,6 +7,7 @@
 .config/hypr/**
 .config/waybar
 .config/waybar/**
+.config/user-dirs.dirs
 {{ end }}
 
 {{ if ne .chezmoi.os "darwin" }}
