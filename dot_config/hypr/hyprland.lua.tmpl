@@ -1,5 +1,5 @@
 -- Hyprland config (Lua, Hyprland >= 0.57). Managed by chezmoi.
--- Ported from hyprland.conf on 2026-11-28.
+-- Only non-default options are set; see https://wiki.hypr.land/configuring/
 
 local hypr_dir = os.getenv("HOME") .. "/.config/hypr"
 
@@ -7,15 +7,15 @@ local hypr_dir = os.getenv("HOME") .. "/.config/hypr"
 ---- MONITORS ----
 ------------------
 
--- See https://wiki.hypr.land/configuring/core/monitors/
 {{ if eq .machine "desktop" -}}
 hl.monitor({ output = "HDMI-A-1", mode = "preferred", position = "0x0",    scale = "auto" })
 hl.monitor({ output = "VGA-1",    mode = "preferred", position = "1920x0", scale = "auto" })
 hl.monitor({ output = "HDMI-A-2", mode = "preferred", position = "-900x0", scale = 1.2, transform = 1 })
 {{ else -}}
-hl.monitor({ output = "eDP-1", mode = "preferred", position = "-1366x0", scale = "auto" })
-hl.monitor({ output = "DP-2",  mode = "preferred", position = "0x0",     scale = "auto" })
-hl.monitor({ output = "DP-1",  mode = "preferred", position = "1920x0",  scale = 1.2, transform = 1 })
+-- Dell 4K matched by description so it works on any port. At scale 1.5 it is
+-- 2560x1440 logical; the laptop panel (1366x768) sits to its left, bottoms flush.
+hl.monitor({ output = "desc:Dell Inc. DELL S2725QS", mode = "preferred", position = "0x0",       scale = 1.5 })
+hl.monitor({ output = "eDP-1",                       mode = "preferred", position = "-1366x672", scale = 1 })
 {{ end -}}
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
@@ -25,8 +25,7 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" 
 
 dofile(hypr_dir .. "/binds-default.lua")
 
--- Corne-specific binds (QWERTY-row workspaces), only when the Corne is plugged in.
--- Replaces the old keyboard-switch.sh / binds-active.conf symlink.
+-- QWERTY-row workspace binds, only when the Corne is plugged in.
 local function corne_connected()
     for _, dev in ipairs(hl.get_devices()) do
         if dev.name and dev.name:find("foostan%-corne") then
@@ -45,18 +44,12 @@ end
 -------------------
 
 hl.on("hyprland.start", function()
-    -- Devices may not be enumerated during the very first config load,
-    -- so reload once at startup to pick up the Corne (what keyboard-switch.sh did).
+    -- Devices may not be enumerated on the very first load; reload to pick up the Corne.
     hl.dispatch(hl.dsp.reload_config())
 {{- if eq .machine "desktop" }}
     hl.exec_cmd("waybar")
 {{- end }}
-    hl.exec_cmd("hyprpaper")
 end)
-
--------------------------------
----- ENVIRONMENT VARIABLES ----
--------------------------------
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
@@ -66,101 +59,63 @@ hl.env("HYPRCURSOR_SIZE", "24")
 -----------------------
 
 hl.config({
-    xwayland = {
-        force_zero_scaling = true,
-    },
+    xwayland = { force_zero_scaling = true },
 
     general = {
-        gaps_in     = 5,
-        gaps_out    = 5,
         border_size = 2,
-
+        gaps_out = 5,
         col = {
             active_border   = { colors = { "rgba(33ccffee)", "rgba(00ff99ee)" }, angle = 45 },
             inactive_border = "rgba(595959aa)",
         },
-
-        resize_on_border = false,
-        allow_tearing    = false,
-        layout           = "dwindle",
     },
 
     decoration = {
-        rounding       = 0,
-        rounding_power = 2,
-
-        active_opacity   = 1.0,
+        rounding         = 0,
         inactive_opacity = 0.95,
-
-        shadow = {
-            enabled      = true,
-            range        = 4,
-            render_power = 3,
-            color        = 0xee1a1a1a,
-        },
-
-        blur = {
-            enabled  = true,
-            size     = 3,
-            passes   = 1,
-            vibrancy = 0.1696,
-        },
+        shadow = { range = 4, render_power = 3, color = 0xee1a1a1a },
+        blur   = { size = 3, passes = 1, vibrancy = 0.1696 },
     },
 
-    animations = {
-        enabled = true,
-    },
+    dwindle = { preserve_split = true },
 
-    dwindle = {
-        preserve_split = true,
-    },
-
-    master = {
-        new_status = "master",
-    },
-
+    -- Plain black background (no wallpaper daemon, logo or splash text)
     misc = {
-        force_default_wallpaper = -1,
-        disable_hyprland_logo   = true,
+        force_default_wallpaper  = 0,
+        disable_hyprland_logo    = true,
+        disable_splash_rendering = true,
+        background_color         = "rgb(000000)",
     },
 
-    input = {
-        kb_layout  = "us",
-        kb_variant = "",
-        kb_model   = "",
-        kb_options = "",
-        kb_rules   = "",
-
-        follow_mouse = 1,
-        sensitivity  = 0,
-
-        touchpad = {
-            natural_scroll = false,
-        },
-    },
+    input = { kb_layout = "us", follow_mouse = 1 },
 })
 
 -- Curves and animations, see https://wiki.hypr.land/configuring/core/animations/
-hl.curve("easeOutQuint",   { type = "bezier", points = { { 0.23, 1 },    { 0.32, 1 } } })
-hl.curve("easeInOutCubic", { type = "bezier", points = { { 0.65, 0.05 }, { 0.36, 1 } } })
-hl.curve("linear",         { type = "bezier", points = { { 0, 0 },       { 1, 1 } } })
-hl.curve("almostLinear",   { type = "bezier", points = { { 0.5, 0.5 },   { 0.75, 1 } } })
-hl.curve("quick",          { type = "bezier", points = { { 0.15, 0 },    { 0.1, 1 } } })
+hl.curve("easeOutQuint", { type = "bezier", points = { { 0.23, 1 },  { 0.32, 1 } } })
+hl.curve("linear",       { type = "bezier", points = { { 0, 0 },     { 1, 1 } } })
+hl.curve("almostLinear", { type = "bezier", points = { { 0.5, 0.5 }, { 0.75, 1 } } })
+hl.curve("quick",        { type = "bezier", points = { { 0.15, 0 },  { 0.1, 1 } } })
 
-hl.animation({ leaf = "global",        enabled = true, speed = 10,   bezier = "default" })
-hl.animation({ leaf = "border",        enabled = true, speed = 5.39, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windows",       enabled = true, speed = 4.79, bezier = "easeOutQuint" })
-hl.animation({ leaf = "windowsIn",     enabled = true, speed = 4.1,  bezier = "easeOutQuint", style = "popin 87%" })
-hl.animation({ leaf = "windowsOut",    enabled = true, speed = 1.49, bezier = "linear",       style = "popin 87%" })
-hl.animation({ leaf = "fadeIn",        enabled = true, speed = 1.73, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeOut",       enabled = true, speed = 1.46, bezier = "almostLinear" })
-hl.animation({ leaf = "fade",          enabled = true, speed = 3.03, bezier = "quick" })
-hl.animation({ leaf = "layers",        enabled = true, speed = 3.81, bezier = "easeOutQuint" })
-hl.animation({ leaf = "layersIn",      enabled = true, speed = 4,    bezier = "easeOutQuint", style = "fade" })
-hl.animation({ leaf = "layersOut",     enabled = true, speed = 1.5,  bezier = "linear",       style = "fade" })
-hl.animation({ leaf = "fadeLayersIn",  enabled = true, speed = 1.79, bezier = "almostLinear" })
-hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.39, bezier = "almostLinear" })
-hl.animation({ leaf = "workspaces",    enabled = true, speed = 1.94, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 1.21, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "workspacesOut", enabled = true, speed = 1.94, bezier = "almostLinear", style = "fade" })
-hl.animation({ leaf = "zoomFactor",    enabled = true, speed = 7,    bezier = "quick" })
+local animations = {
+    -- leaf,           speed, curve,          style
+    { "global",        10,    "default" },
+    { "border",        5.39,  "easeOutQuint" },
+    { "windows",       4.79,  "easeOutQuint" },
+    { "windowsIn",     4.1,   "easeOutQuint", "popin 87%" },
+    { "windowsOut",    1.49,  "linear",       "popin 87%" },
+    { "fadeIn",        1.73,  "almostLinear" },
+    { "fadeOut",       1.46,  "almostLinear" },
+    { "fade",          3.03,  "quick" },
+    { "layers",        3.81,  "easeOutQuint" },
+    { "layersIn",      4,     "easeOutQuint", "fade" },
+    { "layersOut",     1.5,   "linear",       "fade" },
+    { "fadeLayersIn",  1.79,  "almostLinear" },
+    { "fadeLayersOut", 1.39,  "almostLinear" },
+    { "workspaces",    1.94,  "almostLinear", "fade" },
+    { "workspacesIn",  1.21,  "almostLinear", "fade" },
+    { "workspacesOut", 1.94,  "almostLinear", "fade" },
+    { "zoomFactor",    7,     "quick" },
+}
+for _, a in ipairs(animations) do
+    hl.animation({ leaf = a[1], enabled = true, speed = a[2], bezier = a[3], style = a[4] })
+end
