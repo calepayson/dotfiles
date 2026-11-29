@@ -1,0 +1,15 @@
+# Per-OS file selection. Paths are target paths (relative to ~).
+# Anything not listed here is shared by every machine (nvim, kitty, bashrc, ...).
+
+{{ if eq .chezmoi.os "darwin" }}
+# Linux / Wayland only
+.config/hypr
+.config/hypr/**
+.config/waybar
+.config/waybar/**
+{{ end }}
+
+{{ if ne .chezmoi.os "darwin" }}
+# macOS only (add mac-specific configs here, e.g. .config/aerospace)
+{{ end }}
+

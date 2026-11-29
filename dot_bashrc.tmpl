@@ -1,11 +1,25 @@
 #!/usr/bin/env bash
 
+{{- if eq .chezmoi.os "darwin" }}
+
+# Homebrew
+if [ -x /opt/homebrew/bin/brew ]; then
+	eval "$(/opt/homebrew/bin/brew shellenv)"
+fi
+{{- end }}
+
 # Enable bash completion
+{{- if eq .chezmoi.os "darwin" }}
+if [ -n "$HOMEBREW_PREFIX" ] && [ -r "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh" ]; then
+	. "$HOMEBREW_PREFIX/etc/profile.d/bash_completion.sh"
+fi
+{{- else }}
 if [ -f /usr/share/bash-completion/bash_completion ]; then
 	. /usr/share/bash-completion/bash_completion
 elif [ -f /etc/bash_completion ]; then
 	. /etc/bash_completion
 fi
+{{- end }}
 
 # Turn off the annoying bell
 [[ $- == *i* ]] && bind "set bell-style none"
@@ -59,13 +73,21 @@ bind '"\e[B": history-search-forward'
 alias mkdir='mkdir -p'
 
 # Add colors and file type extensions
+{{- if eq .chezmoi.os "darwin" }}
+alias ls='ls -aFhG'
+{{- else }}
 alias ls='ls -aFh --color=always'
+{{- end }}
 
 # Add colors to grep
 alias grep='grep --color=auto'
 
 # Get battery 
+{{- if eq .chezmoi.os "darwin" }}
+alias bat='pmset -g batt | grep -Eo "[0-9]+%"'
+{{- else }}
 alias bat='cat /sys/class/power_supply/BAT0/capacity'
+{{- end }}
 
 # Automatically install the needed support files for this .bashrc file
 install_bashrc_support() {
@@ -76,7 +98,11 @@ install_bashrc_support() {
   )
   
   echo "Installing bashrc dependencies..."
+{{- if eq .chezmoi.os "darwin" }}
+  brew install "${packages[@]}"
+{{- else }}
   sudo pacman -S --needed "${packages[@]}"
+{{- end }}
   
   echo "Done. Restart your shell or run 'source ~/.bashrc'"
 }

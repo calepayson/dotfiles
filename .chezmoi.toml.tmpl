@@ -1,7 +1,10 @@
 [data]
     git.name = "Cale"
     git.email = "calepayson@mac.com"
-{{- if eq .chezmoi.hostname "misspiggy" }}
+{{- if eq .chezmoi.os "darwin" }}
+    machine = "mac"
+    monitor = ""
+{{- else if eq .chezmoi.hostname "misspiggy" }}
     machine = "desktop"
     monitor = "HDMI-A-1"
 {{- else if eq .chezmoi.hostname "kermit" }}
