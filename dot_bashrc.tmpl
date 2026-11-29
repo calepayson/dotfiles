@@ -29,6 +29,11 @@ export HISTFILESIZE=5000
 export HISTSIZE=500
 export HISTTIMEFORMAT="%F %T"
 
+# Keep history files out of ~ (XDG state dir)
+mkdir -p "$HOME/.local/state/bash" "$HOME/.local/state/python"
+export HISTFILE="$HOME/.local/state/bash/history"
+export PYTHON_HISTORY="$HOME/.local/state/python/history"
+
 # Don't put duplicate lines in the history
 export HISTCONTROL=erasedups
 
