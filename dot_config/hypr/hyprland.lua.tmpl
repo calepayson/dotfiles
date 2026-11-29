@@ -16,6 +16,11 @@ hl.monitor({ output = "HDMI-A-2", mode = "preferred", position = "-900x0", scale
 -- 2560x1440 logical; the laptop panel (1366x768) sits to its left, bottoms flush.
 hl.monitor({ output = "desc:Dell Inc. DELL S2725QS", mode = "preferred", position = "0x0",       scale = 1.5 })
 hl.monitor({ output = "eDP-1",                       mode = "preferred", position = "-1366x672", scale = 1 })
+-- XWayland apps (Steam) are left unscaled by force_zero_scaling and size their UI from
+-- Xft.dpi instead: 144 = 96 x 1.5, the Dell's scale. Retry until XWayland is up.
+hl.on("hyprland.start", function()
+    hl.exec_cmd([[sh -c 'until xprop -root -format RESOURCE_MANAGER 8s -set RESOURCE_MANAGER "Xft.dpi: 144"; do sleep 1; done']])
+end)
 {{ end -}}
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
