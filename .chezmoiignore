@@ -8,6 +8,7 @@
 .config/waybar
 .config/waybar/**
 .config/user-dirs.dirs
+.local/bin/waybar-*
 {{ end }}
 
 {{ if ne .chezmoi.os "darwin" }}
