@@ -76,6 +76,9 @@ return {
 					map("K", vim.lsp.buf.hover)
 					map("<leader>rn", vim.lsp.buf.rename)
 					map("<leader>ca", vim.lsp.buf.code_action)
+					map("<leader>ih", function()
+						vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = args.buf }), { bufnr = args.buf })
+					end)
 				end,
 			})
 		end,
