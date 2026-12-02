@@ -1,6 +1,6 @@
 local mainMod = "SUPER"
 
-local terminal         = "kitty"
+local terminal         = "ghostty"
 local browser          = "firefox"
 local notes            = "obsidian --ozone-platform-hint=auto"
 local document_viewer  = "zathura"
@@ -16,7 +16,7 @@ hl.bind(key("S"),     hl.dsp.exec_cmd(notes))
 hl.bind(key("N"),     hl.dsp.exec_cmd(document_viewer))
 hl.bind(key("slash"), hl.dsp.exec_cmd(password_manager))
 hl.bind(key("comma"), hl.dsp.exec_cmd('grim -g "$(slurp)" ~/photos/$(date +%Y%m%d_%H%M%S).png'))
-hl.bind(key("M"),     hl.dsp.exec_cmd("kitty -e btop"))
+hl.bind(key("M"),     hl.dsp.exec_cmd("ghostty -e btop"))
 hl.bind(key("A"),     hl.dsp.exec_cmd("anki"))
 hl.bind(key("V"),     hl.dsp.window.fullscreen())
 hl.bind(key("C"),     hl.dsp.window.close())
