@@ -1,0 +1,18 @@
+#!/bin/bash
+# usage: aero-open <bundle-id> <command...>
+# Launches the command, then moves the first new window of that app onto the
+# workspace that was focused when you pressed the key.
+bundle="$1"; shift
+ws=$(aerospace list-workspaces --focused)
+before=$(aerospace list-windows --monitor all --app-bundle-id "$bundle" --format '%{window-id}')
+"$@" >/dev/null 2>&1 &
+for _ in $(seq 1 100); do
+  sleep 0.1
+  new=$(comm -13 <(echo "$before" | sort) <(aerospace list-windows --monitor all --app-bundle-id "$bundle" --format '%{window-id}' | sort) | head -1)
+  if [ -n "$new" ]; then
+    aerospace move-node-to-workspace --window-id "$new" "$ws"
+    aerospace workspace "$ws"
+    aerospace focus --window-id "$new"
+    exit 0
+  fi
+done
