@@ -93,10 +93,10 @@ gaps.outer.right =      0
 
     # Program binds (Hyprland: F terminal, D browser, S notes, slash 1password, comma screenshot, M btop, A anki)
     # aero-open (~/.local/bin) pins the new window to the workspace you launched it from.
-    alt-f = '''exec-and-forget ~/.local/bin/aero-open com.mitchellh.ghostty osascript -e '
-tell application "Ghostty"
+    alt-f = '''exec-and-forget ~/.local/bin/aero-open com.superlogical.rex osascript -e '
+tell application "Rex"
     if it is running then
-        new window
+        perform "client.window.new"
     end if
     activate
 end tell' '''
@@ -104,11 +104,9 @@ end tell' '''
     alt-s = 'exec-and-forget ~/.local/bin/aero-open md.obsidian open -a Obsidian'
     alt-slash = 'exec-and-forget ~/.local/bin/aero-open com.agilebits.onepassword7 open -a "1Password 7"'
     alt-comma = 'exec-and-forget mkdir -p ~/Pictures/Screenshots && screencapture -i ~/Pictures/Screenshots/$(date +%Y%m%d_%H%M%S).png'
-    alt-m = '''exec-and-forget ~/.local/bin/aero-open com.mitchellh.ghostty osascript -e '
-tell application "Ghostty"
-    set btop to new surface configuration
-    set command of btop to "/opt/homebrew/bin/btop"
-    new window with configuration btop
+    alt-m = '''exec-and-forget ~/.local/bin/aero-open com.superlogical.rex osascript -e '
+tell application "Rex"
+    run command "/opt/homebrew/bin/btop"
     activate
 end tell' '''
     alt-a = 'exec-and-forget ~/.local/bin/aero-open net.ankiweb.anki open -a Anki'
