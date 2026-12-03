@@ -7,7 +7,7 @@ return {
 		"williamboman/mason-lspconfig.nvim",
 		dependencies = { "mason.nvim" },
 		opts = {
-			ensure_installed = { "pyright", "lua_ls", "rust_analyzer", "vtsls" },
+			ensure_installed = { "lua_ls", "rust_analyzer", "vtsls" },
 		},
 	},
 	{
@@ -27,19 +27,6 @@ return {
 		"neovim/nvim-lspconfig",
 		dependencies = { "mason-lspconfig.nvim" },
 		config = function()
-			vim.lsp.config.pyright = {
-				cmd = { "pyright-langserver", "--stdio" },
-				filetypes = { "python" },
-				root_markers = { "pyproject.toml", "setup.py", ".git" },
-				settings = {
-					python = {
-						analysis = {
-							extraPaths = { "src" },
-						},
-					},
-				},
-			}
-
 			vim.lsp.config.lua_ls = {
 				cmd = { "lua-language-server" },
 				filetypes = { "lua" },
@@ -52,7 +39,7 @@ return {
 				},
 			}
 
-			vim.lsp.enable("pyright")
+			vim.lsp.enable("ty")
 			vim.lsp.enable("lua_ls")
 			vim.lsp.config("vtsls", {
 				settings = {
